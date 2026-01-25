@@ -1,12 +1,186 @@
-body { margin: 0; padding: 1rem; font-family: system-ui, sans-serif; }
-.layout { display: grid; gap: 1rem; }
-@media (min-width: 800px) { .layout { grid-template-columns: 1fr 1fr; } }
+/* --- base --- */
+:root {
+  --border: #2b2b2b;
+  --muted: #666;
+  --bg: #ffffff;
+}
 
-.player-list { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
-.player-btn { width: 100%; display: grid; gap: 0.5rem; border: 1px solid #ddd; border-radius: 12px; padding: 0.75rem; background: white; cursor: pointer; }
-.player-btn img { width: 100%; max-width: 260px; border-radius: 12px; }
-.details-card img { width: 100%; max-width: 320px; border-radius: 12px; }
-form { display: grid; gap: 0.75rem; }
-label { display: grid; gap: 0.25rem; }
-button { padding: 0.6rem 0.9rem; border-radius: 10px; border: 1px solid #ddd; cursor: pointer; }
-button.danger { border-color: #ffb3b3; }
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 18px 22px;
+  background: var(--bg);
+  color: #111;
+  font-family: "Times New Roman", Times, serif; /* matches the screenshot vibe */
+}
+
+header h1 {
+  margin: 0 0 12px;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* --- layout --- */
+.layout {
+  display: grid;
+  gap: 26px;
+  align-items: start;
+}
+
+/* 2-column like the screenshot */
+@media (min-width: 860px) {
+  .layout {
+    grid-template-columns: 420px 1fr;
+  }
+}
+
+/* --- roster list --- */
+.roster h2,
+.details h2,
+.new-player h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.player-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px;
+  display: grid;
+  gap: 10px;
+}
+
+/* each list item becomes a dashed “card” */
+.player-card {
+  padding: 0;
+}
+
+/* clickable row */
+.player-btn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  align-items: center;
+  gap: 14px;
+
+  padding: 10px 14px;
+  background: #fff;
+
+  border: 2px dashed var(--border);
+  border-radius: 0; /* screenshot is very square */
+  cursor: pointer;
+
+  text-align: left;
+}
+
+.player-btn:hover {
+  outline: 0;
+  filter: brightness(0.98);
+}
+
+/* small roster image */
+.player-btn img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+/* name style */
+.player-name {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+/* selected item becomes solid border + italic/bold like screenshot */
+.player-card.selected .player-btn {
+  border-style: solid;
+}
+
+.player-card.selected .player-name {
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* --- details panel --- */
+.details .empty-details {
+  margin: 0;
+  color: var(--muted);
+}
+
+.details-card {
+  display: grid;
+  gap: 10px;
+  align-items: start;
+}
+
+.details-card h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.details-card img {
+  width: 240px;
+  max-width: 100%;
+  border-radius: 18px;
+  display: block;
+  margin: 6px 0 8px;
+}
+
+.details-card p {
+  margin: 0;
+  font-size: 15px;
+}
+
+.details-card strong {
+  display: inline-block;
+  min-width: 60px; /* aligns labels like the screenshot */
+}
+
+/* --- form section --- */
+.new-player form {
+  display: grid;
+  gap: 10px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #9a9a9a;
+  background: #fff;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+/* buttons */
+button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #9a9a9a;
+  background: #efefef;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(0.97);
+}
+
+/* remove button looks simple (no red styling in screenshot) */
+button.danger {
+  border-color: #9a9a9a;
+  background: #efefef;
+}
