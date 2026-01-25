@@ -1,159 +1,251 @@
 // === Constants ===
 const BASE = "https://fsa-puppy-bowl.herokuapp.com/api";
-const COHORT = "/2511-FTB-CT-WEB-PT"; 
+const COHORT = "/2511-FTB-CT-WEB-PT-Justin"; 
 const API = BASE + COHORT;
-
-/**
- * @typedef Players
- * @property {number} teamId
- * @property {string} name
- * @property {string} breed
- * @property {string} status
- * @property {string} imageUrl
- */
-
 
 // === State ===
 let players = [];
-let selectedPlayers;
+let teams = [];
+let selectedPlayer = null;
 
-// Small helper: rerender after state changes
+// helper
 function rerender() {
   render();
 }
 
-/** Updates state with all players from the API */
+// === API Calls ===
+
 async function getPlayers() {
   try {
-    const response = await fetch(API);
-    const result = await response.json();
-
-    // API shape is usually: { data: [...] }
-    players = result.data;
+    const res = await fetch(`${API}/players`);
+    const json = await res.json();
+    players = json.data.players;
     rerender();
   } catch (err) {
     console.error("getPlayers error:", err);
   }
 }
 
-/** Updates state with a single artist from the API */
-async function getArtist(id) {
+async function getPlayer(id) {
   try {
-    const response = await fetch(`${API}/${id}`);
-    const result = await response.json();
-
-    // API shape is usually: { data: { ... } }
-    selectedArtist = result.data;
-
+    const res = await fetch(`${API}/players/${id}`);
+    const json = await res.json();
+    selectedPlayer = json.data.player;
     rerender();
   } catch (err) {
-    console.error("getArtist error:", err);
+    console.error("getPlayer error:", err);
+  }
+}
+
+async function getTeams() {
+  try {
+    const res = await fetch(`${API}/teams`);
+    const json = await res.json();
+    teams = json.data.teams;
+    rerender();
+  } catch (err) {
+    console.error("getTeams error:", err);
+  }
+}
+
+async function addPlayer({ name, breed, teamId }) {
+  try {
+    const body = { name, breed };
+    // optional team assignment: only include if not empty
+    if (teamId) body.teamId = Number(teamId);
+
+    const res = await fetch(`${API}/players`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      console.error("addPlayer failed:", json);
+      alert(json?.error?.message ?? "Failed to add puppy.");
+      return;
+    }
+
+    await getPlayers();
+  } catch (err) {
+    console.error("addPlayer error:", err);
+  }
+}
+
+async function removePlayer(id) {
+  try {
+    const res = await fetch(`${API}/players/${id}`, {
+      method: "DELETE",
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      console.error("removePlayer failed:", json);
+      alert(json?.error?.message ?? "Failed to remove puppy.");
+      return;
+    }
+
+    selectedPlayer = null;
+    await getPlayers();
+    rerender();
+  } catch (err) {
+    console.error("removePlayer error:", err);
   }
 }
 
 // === Components ===
 
-/** Artist name that shows more details about the artist when clicked */
-function ArtistListItem(artist) {
-  // Required structure:
-  // <li><a href="#selected">{artist name}</a></li>
+function PlayerListItem(player) {
+  const $li = document.createElement("li");
+  $li.className = "player-card";
 
-  const li = document.createElement("li");
+  $li.innerHTML = `
+    <button class="player-btn">
+      <img src="${player.imageUrl}" alt="${player.name}" />
+      <div class="player-name">${player.name}</div>
+    </button>
+  `;
 
-  const a = document.createElement("a");
-  a.href = "#selected";
-  a.textContent = artist.name;
-
-  // When clicked, fetch that artist + rerender
-  a.addEventListener("click", (event) => {
-    // We keep the hash jump to #selected (that’s fine),
-    // but we also load the artist details.
-    getArtist(artist.id);
-  });
-
-  li.appendChild(a);
-  return li;
+  $li.querySelector("button").addEventListener("click", () => getPlayer(player.id));
+  return $li;
 }
 
-/** A list of names of all artists */
-function ArtistList() {
-  // Required structure:
-  // <ul class="lineup"> ... </ul>
+function PlayerList() {
+  const $section = document.createElement("section");
+  $section.className = "roster";
 
-  const ul = document.createElement("ul");
-  ul.className = "lineup";
+  const $h2 = document.createElement("h2");
+  $h2.textContent = "Roster";
 
-  artists.forEach((artist) => {
-    ul.appendChild(ArtistListItem(artist));
-  });
+  const $ul = document.createElement("ul");
+  $ul.className = "player-list";
+  $ul.replaceChildren(...players.map(PlayerListItem));
 
-  return ul;
+  $section.append($h2, $ul);
+  return $section;
 }
 
-/** Detailed information about the selected artist */
-function ArtistDetails() {
-  if (!selectedArtist) {
-    const p = document.createElement("p");
-    p.textContent = "Please select an artist to learn more.";
-    return p;
+function PlayerDetails() {
+  const $section = document.createElement("section");
+  $section.className = "details";
+
+  const $h2 = document.createElement("h2");
+  $h2.textContent = "Puppy Details";
+
+  // No selection yet
+  if (!selectedPlayer) {
+    const $p = document.createElement("p");
+    $p.className = "empty-details";
+    $p.textContent = "Select a puppy from the roster to see more info.";
+    $section.append($h2, $p);
+    return $section;
   }
 
-  // Required structure:
-  // <section class="artist">
-  //   <h3>{artist name} #{artist id}</h3>
-  //   <figure>
-  //     <img alt="{artist name}" src="{artist imageUrl}" />
-  //   </figure>
-  //   <p>{artist description}</p>
-  // </section>
+  const teamName = selectedPlayer.team?.name ?? "Unassigned";
 
-  const section = document.createElement("section");
-  section.className = "artist";
+  const $card = document.createElement("div");
+  $card.className = "details-card";
+  $card.innerHTML = `
+    <h3>${selectedPlayer.name} #${selectedPlayer.id}</h3>
+    <img src="${selectedPlayer.imageUrl}" alt="${selectedPlayer.name}" />
+    <p><strong>Breed:</strong> ${selectedPlayer.breed}</p>
+    <p><strong>Status:</strong> ${selectedPlayer.status}</p>
+    <p><strong>Team:</strong> ${teamName}</p>
+    <button class="danger">Remove from roster</button>
+  `;
 
-  const h3 = document.createElement("h3");
-  h3.textContent = `${selectedArtist.name} #${selectedArtist.id}`;
+  $card.querySelector("button").addEventListener("click", () => {
+    removePlayer(selectedPlayer.id);
+  });
 
-  const figure = document.createElement("figure");
+  $section.append($h2, $card);
+  return $section;
+}
 
-  const img = document.createElement("img");
-  img.alt = selectedArtist.name;
-  img.src = selectedArtist.imageUrl;
+function NewPlayerForm() {
+  const $section = document.createElement("section");
+  $section.className = "new-player";
 
-  figure.appendChild(img);
+  const $h2 = document.createElement("h2");
+  $h2.textContent = "Add a Puppy";
 
-  const p = document.createElement("p");
-  p.textContent = selectedArtist.description;
+  const $form = document.createElement("form");
+  $form.innerHTML = `
+    <label>
+      Name
+      <input name="name" required />
+    </label>
 
-  section.append(h3, figure, p);
-  return section;
+    <label>
+      Breed
+      <input name="breed" required />
+    </label>
+
+    <label>
+      Team (optional)
+      <select name="teamId">
+        <option value="">Unassigned</option>
+      </select>
+    </label>
+
+    <button type="submit">Add to roster</button>
+  `;
+
+  // Optional challenge: map teams into <option> using append
+  const $select = $form.querySelector('select[name="teamId"]');
+  const options = teams.map((team) => {
+    const $opt = document.createElement("option");
+    $opt.value = team.id;
+    $opt.textContent = team.name;
+    return $opt;
+  });
+  $select.append(...options);
+
+  $form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const data = new FormData($form);
+    const name = (data.get("name") ?? "").toString().trim();
+    const breed = (data.get("breed") ?? "").toString().trim();
+    const teamId = (data.get("teamId") ?? "").toString();
+
+    await addPlayer({ name, breed, teamId });
+    $form.reset();
+  });
+
+  $section.append($h2, $form);
+  return $section;
 }
 
 // === Render ===
 function render() {
-  const app = document.querySelector("#app");
+  const $app = document.querySelector("#app");
 
-  // Keep your “placeholder tags” so we can replace them
-  app.innerHTML = `
-    <h1>Fullstack Gala</h1>
-    <main>
-      <section>
-        <h2>Lineup</h2>
-        <ArtistList></ArtistList>
-      </section>
-      <section id="selected">
-        <h2>Artist Details</h2>
-        <ArtistDetails></ArtistDetails>
-      </section>
+  $app.innerHTML = `
+    <header>
+      <h1>Puppy Bowl Admin</h1>
+    </header>
+    <main class="layout">
+      <div id="left"></div>
+      <div id="right"></div>
     </main>
   `;
 
-  app.querySelector("ArtistList").replaceWith(ArtistList());
-  app.querySelector("ArtistDetails").replaceWith(ArtistDetails());
+  const $left = $app.querySelector("#left");
+  const $right = $app.querySelector("#right");
+
+  $left.replaceChildren(PlayerList());
+  $right.replaceChildren(PlayerDetails(), NewPlayerForm());
 }
 
+// === Init ===
 async function init() {
-  // getArtists already rerenders after it updates state
-  await getPlayers();
+  await getTeams();   // for the optional select
+  await getPlayers(); // roster
+  render();
 }
 
 init();
